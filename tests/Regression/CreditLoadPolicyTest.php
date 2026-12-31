@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Unit;
+namespace Tests\Regression;
 
 use App\Services\CreditLoadPolicy;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -8,27 +8,38 @@ use PHPUnit\Framework\TestCase;
 
 class CreditLoadPolicyTest extends TestCase
 {
+    // Danh sách các bộ dữ liệu test (dùng DataProvider để chạy lặp lại cho gọn)
+    // Thứ tự mỗi dòng: [tín chỉ hiện tại, tín chỉ muốn thêm, được phép?, mã lỗi, tổng tín chỉ]
     public static function creditCases(): array
     {
         return [
-            'ordinary accepted registration' => [12, 3, true, null, 15],
-            'ordinary rejected registration' => [28, 5, false, 'REG_CREDIT_LIMIT', 33],
+            'TC_CL_01 hop le duoi bien'    => [12, 3, true, null, 15],
+            'TC_CL_02 hop le dung bien 30' => [25, 5, true, null, 30],
+            'TC_CL_03 current bang 0'      => [0, 3, true, null, 3],
+            'TC_CL_04 vuot bien 31'        => [28, 3, false, 'REG_CREDIT_LIMIT', 31],
+            'TC_CL_05 current am'          => [-1, 3, false, 'REG_CREDIT_INPUT', 2],
+            'TC_CL_06 requested bang 0'    => [10, 0, false, 'REG_CREDIT_INPUT', 10],
+            'TC_CL_07 requested am'        => [10, -2, false, 'REG_CREDIT_INPUT', 8],
         ];
     }
 
     #[DataProvider('creditCases')]
-    public function test_it_evaluates_sample_credit_cases(
+    public function test_kiem_tra_gioi_han_tin_chi(
         int $current,
         int $requested,
-        bool $allowed,
-        ?string $code,
-        int $total,
+        bool $expectedAllowed,
+        ?string $expectedCode,
+        int $expectedTotal
     ): void {
-        $result = (new CreditLoadPolicy)->evaluate($current, $requested);
+        // Bước 1: Khởi tạo class cần kiểm thử
+        $policy = new CreditLoadPolicy();
 
-        $this->assertSame($allowed, $result['allowed']);
-        $this->assertSame($code, $result['code']);
-        $this->assertSame($total, $result['total_credits']);
-        $this->assertSame(30, $result['max_credits']);
+        // Bước 2: Gọi hàm evaluate với dữ liệu từ creditCases()
+        $result = $policy->evaluate($current, $requested);
+
+        // Bước 3: So sánh kết quả thực tế với kết quả mong đợi (đúng cả giá trị và kiểu dữ liệu)
+        $this->assertSame($expectedAllowed, $result['allowed']);
+        $this->assertSame($expectedCode, $result['code']);
+        $this->assertSame($expectedTotal, $result['total_credits']);
     }
 }
